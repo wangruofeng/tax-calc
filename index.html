@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个税计算器</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #1f2328;
+    --text-muted: #6b7280;
+    --text-faint: #9ca3af;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warn: #d97706;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --radius: 10px;
+  }
+  html.dark {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --text-muted: #9198a1;
+    --text-faint: #6e7681;
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --accent-soft: #1a2332;
+    --danger: #f87171;
+    --danger-soft: #2a1a1c;
+    --success: #3fb950;
+    --success-soft: #12241a;
+    --warn: #f0b35c;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff; font-size: 16px; font-weight: 700; line-height: 1;
+  }
+  .logo .sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .spacer { flex: 1; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); cursor: pointer;
+    display: grid; place-items: center; transition: all .15s; flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  header .icon-btn { border: none; background: transparent; }
+  header .icon-btn:hover { background: var(--bg); }
+
+  /* ---------- Main ---------- */
+  main { flex: 1; overflow-y: auto; padding: 20px 20px 60px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 14px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 16px;
+  }
+  .field label {
+    display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px;
+  }
+  .field .in-wrap { position: relative; }
+  .field input, .field select {
+    width: 100%; height: 38px; padding: 0 40px 0 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 14px;
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    outline: none; transition: border .15s, box-shadow .15s;
+    appearance: none;
+  }
+  .field select { font-family: inherit; }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field .unit {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; color: var(--text-faint); pointer-events: none;
+  }
+
+  .check-line { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none; }
+  .check-line input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+  .calc-row { margin-top: 16px; display: flex; gap: 8px; align-items: center; }
+  .btn {
+    height: 40px; padding: 0 24px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 14px; cursor: pointer; transition: all .12s;
+    white-space: nowrap;
+  }
+  .btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .form-error { font-size: 12px; color: var(--danger); }
+
+  /* ---------- 结果 ---------- */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .stat-card .k { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-card .v {
+    font-size: 20px; font-weight: 700; color: var(--text);
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  }
+  .stat-card .v .small { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .stat-card.hero { background: var(--accent-soft); border-color: var(--accent); }
+  .stat-card.hero .v { color: var(--accent); }
+
+  .tip {
+    margin-top: 12px; font-size: 12px; color: var(--text-muted); line-height: 1.8;
+  }
+
+  .compare-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .compare-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+    background: var(--bg);
+  }
+  .compare-card.best { border-color: var(--success); background: var(--success-soft); }
+  .compare-card .tag {
+    display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 9px;
+    background: var(--success); color: #fff; margin-left: 6px;
+  }
+  .compare-card .t { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .compare-card .row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-muted); padding: 3px 0; }
+  .compare-card .row b { color: var(--text); font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
+
+  /* ---------- 明细表 ---------- */
+  .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--panel); color: var(--text-muted);
+    font-weight: 600; text-align: right; padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td {
+    padding: 7px 12px; text-align: right; color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--bg); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+  @media (max-width: 768px) {
+    header { padding: 12px 14px; }
+    main { padding: 14px 14px 50px; }
+    .logo .sub { display: none; }
+    .stat-card .v { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">🧾</div>
+    <div>
+      个税计算器
+      <div class="sub">累计预扣 / 专项附加扣除 / 年终奖筹划</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <a class="icon-btn" href="https://github.com/wangruofeng/tax-calc" target="_blank" rel="noopener noreferrer" title="查看 GitHub 源码" aria-label="GitHub 源码仓库">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.498.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.623.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.562C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>
+  </a>
+  <button class="icon-btn" id="themeBtn" title="切换深浅色"></button>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card">
+      <h2>收入与五险一金</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>税前月薪</label>
+          <div class="in-wrap"><input type="number" id="salary" value="20000" min="0" step="100"><span class="unit">元</span></div>
+        </div>
+        <div class="field">
+          <label>五险一金缴纳基数</label>
+          <div class="in-wrap"><input type="number" id="insBase" value="20000" min="0" step="100"><span class="unit">元</span></div>
+        </div>
+        <div class="field">
+          <label>公积金比例（个人）</label>
+          <div class="in-wrap">
+            <select id="fundRate">
+              <option value="5">5%</option>
+              <option value="7">7%</option>
+              <option value="8">8%</option>
+              <option value="10">10%</option>
+              <option value="12" selected>12%</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>年终奖（可选）</label>
+          <div class="in-wrap"><input type="number" id="bonus" value="0" min="0" step="1000"><span class="unit">元</span></div>
+        </div>
+      </div>
+      <div class="tip">社保按养老 8% + 医疗 2% + 失业 0.5% + 公积金比例估算；各地基数上下限与比例略有差异，可直接修改缴纳基数。</div>
+    </div>
+
+    <div class="card">
+      <h2>专项附加扣除（每月）</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>子女教育（2000 元/孩）</label>
+          <div class="in-wrap">
+            <select id="childEdu">
+              <option value="0" selected>无</option>
+              <option value="1">1 个子女</option>
+              <option value="2">2 个子女</option>
+              <option value="3">3 个子女</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>3 岁以下婴幼儿（2000 元/人）</label>
+          <div class="in-wrap">
+            <select id="infant">
+              <option value="0" selected>无</option>
+              <option value="1">1 人</option>
+              <option value="2">2 人</option>
+              <option value="3">3 人</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>赡养老人</label>
+          <div class="in-wrap">
+            <select id="elder">
+              <option value="0" selected>无</option>
+              <option value="1500">非独生子女（1500 元）</option>
+              <option value="3000">独生子女（3000 元）</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>住房相关（房贷/租金二选一）</label>
+          <div class="in-wrap">
+            <select id="housing">
+              <option value="0" selected>无</option>
+              <option value="1000">住房贷款利息（1000 元）</option>
+              <option value="1500">租金 · 直辖市/省会等（1500 元）</option>
+              <option value="1100">租金 · 百万人口城市（1100 元）</option>
+              <option value="800">租金 · 其他城市（800 元）</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>继续教育</label>
+          <div class="in-wrap">
+            <select id="edu">
+              <option value="0" selected>无</option>
+              <option value="400">学历继续教育（400 元）</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="calc-row" style="margin-top:0">
+        <button class="btn primary" id="calcBtn">开始计算</button>
+        <span class="form-error" id="formError"></span>
+      </div>
+    </div>
+
+    <div class="card" id="summaryCard" style="display:none">
+      <h2>年度汇总</h2>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <div class="card" id="bonusCard" style="display:none">
+      <h2>年终奖计税方式对比</h2>
+      <div class="compare-grid" id="bonusCompare"></div>
+      <div class="tip">全年一次性奖金可选择「单独计税」或「并入综合所得」，政策如有调整以国家税务总局公告为准。</div>
+    </div>
+
+    <div class="card" id="monthCard" style="display:none">
+      <h2>1 - 12 月预扣明细（累计预扣法）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>月份</th><th>累计应纳税所得额</th><th>当月预扣税</th><th>当月税后收入</th></tr>
+          </thead>
+          <tbody id="monthBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   个税计算器（中国居民综合所得 · 累计预扣法）
+   - 月薪 + 五险一金 + 专项附加扣除
+   - 1-12 月预扣明细
+   - 年终奖：单独计税 vs 并入综合所得
+   税率政策以 2023 年起标准（子女教育/婴幼儿 2000、赡养老人 3000）
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+
+// 综合所得年度税率表（预扣率表一相同）
+const YEAR_TABLE = [
+  { limit: 36000, rate: 0.03, deduct: 0 },
+  { limit: 144000, rate: 0.10, deduct: 2520 },
+  { limit: 300000, rate: 0.20, deduct: 16920 },
+  { limit: 420000, rate: 0.25, deduct: 31920 },
+  { limit: 660000, rate: 0.30, deduct: 52920 },
+  { limit: 960000, rate: 0.35, deduct: 85920 },
+  { limit: Infinity, rate: 0.45, deduct: 181920 },
+];
+// 年终奖单独计税：按月换算表
+const MONTH_TABLE = [
+  { limit: 3000, rate: 0.03, deduct: 0 },
+  { limit: 12000, rate: 0.10, deduct: 210 },
+  { limit: 25000, rate: 0.20, deduct: 1410 },
+  { limit: 35000, rate: 0.25, deduct: 2660 },
+  { limit: 55000, rate: 0.30, deduct: 4410 },
+  { limit: 80000, rate: 0.35, deduct: 7160 },
+  { limit: Infinity, rate: 0.45, deduct: 15160 },
+];
+
+function taxOf(taxable, table) {
+  if (taxable <= 0) return 0;
+  const b = table.find(x => taxable <= x.limit);
+  return taxable * b.rate - b.deduct;
+}
+
+function fmt(v, digits = 2) {
+  return v.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/* ---------- 主流程 ---------- */
+function calc() {
+  const err = $('formError');
+  err.textContent = '';
+
+  const salary = +$('salary').value;
+  if (!(salary > 0)) { err.textContent = '请输入税前月薪'; return; }
+  const insBase = Math.max(+$('insBase').value, 0);
+  const fundRate = +$('fundRate').value / 100;
+  const bonus = Math.max(+$('bonus').value, 0);
+
+  // 五险一金个人部分：养老 8% + 医疗 2% + 失业 0.5% + 公积金
+  const insurance = insBase * (0.08 + 0.02 + 0.005 + fundRate);
+
+  // 专项附加扣除（月）
+  const special =
+    +$('childEdu').value * 2000 +
+    +$('infant').value * 2000 +
+    +$('elder').value +
+    +$('housing').value +
+    +$('edu').value;
+
+  // 每月减除项：5000 基本减除 + 五险一金 + 专项附加
+  const monthlyDeduct = 5000 + insurance + special;
+
+  // 累计预扣法逐月计算
+  const months = [];
+  let cumTax = 0;
+  for (let m = 1; m <= 12; m++) {
+    const cumTaxable = Math.max(salary * m - monthlyDeduct * m, 0);
+    const cumTaxDue = taxOf(cumTaxable, YEAR_TABLE);
+    const monthTax = cumTaxDue - cumTax;
+    cumTax = cumTaxDue;
+    months.push({
+      m,
+      cumTaxable,
+      monthTax,
+      net: salary - insurance - monthTax,
+    });
+  }
+
+  const yearGross = salary * 12;
+  const yearInsurance = insurance * 12;
+  const yearTaxable = Math.max(yearGross - monthlyDeduct * 12, 0);
+  const yearTax = cumTax;
+  const yearNet = yearGross - yearInsurance - yearTax;
+
+  renderSummary({ yearGross, yearInsurance, yearTaxable, yearTax, yearNet, insurance });
+  renderMonths(months);
+
+  if (bonus > 0) {
+    renderBonus(bonus, yearTaxable, yearTax, yearGross, yearInsurance);
+  } else {
+    $('bonusCard').style.display = 'none';
+  }
+
+  $('summaryCard').style.display = '';
+  $('monthCard').style.display = '';
+}
+
+function statCard(k, vHTML, hero) {
+  const d = document.createElement('div');
+  d.className = 'stat-card' + (hero ? ' hero' : '');
+  const kk = document.createElement('div');
+  kk.className = 'k';
+  kk.textContent = k;
+  const vv = document.createElement('div');
+  vv.className = 'v';
+  vv.innerHTML = vHTML; // fmt 生成的数字与固定文案，非用户输入
+  d.appendChild(kk); d.appendChild(vv);
+  return d;
+}
+
+function renderSummary({ yearGross, yearInsurance, yearTaxable, yearTax, yearNet }) {
+  const grid = $('statGrid');
+  grid.textContent = '';
+  grid.appendChild(statCard('全年税后收入', fmt(yearNet) + ' <span class="small">元</span>', true));
+  grid.appendChild(statCard('月均税后', fmt(yearNet / 12) + ' <span class="small">元</span>'));
+  grid.appendChild(statCard('全年税前收入', fmt(yearGross) + ' <span class="small">元</span>'));
+  grid.appendChild(statCard('全年五险一金', fmt(yearInsurance) + ' <span class="small">元</span>'));
+  grid.appendChild(statCard('全年个税', fmt(yearTax) + ' <span class="small">元</span>'));
+  grid.appendChild(statCard('综合税负率', yearGross ? (yearTax / yearGross * 100).toFixed(2) + ' <span class="small">%</span>' : '0%'));
+}
+
+function renderMonths(months) {
+  const body = $('monthBody');
+  body.textContent = '';
+  const frag = document.createDocumentFragment();
+  for (const r of months) {
+    const tr = document.createElement('tr');
+    for (const c of [`${r.m} 月`, fmt(r.cumTaxable), fmt(r.monthTax), fmt(r.net)]) {
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  body.appendChild(frag);
+}
+
+/* ---------- 年终奖对比 ---------- */
+function renderBonus(bonus, yearTaxable, salaryTax, yearGross, yearInsurance) {
+  // 方式一：单独计税（不并入综合所得）
+  const bonusAvg = bonus / 12;
+  const bracket = MONTH_TABLE.find(x => bonusAvg <= x.limit);
+  const bonusTaxAlone = Math.max(bonus * bracket.rate - bracket.deduct, 0);
+  const aloneTotal = salaryTax + bonusTaxAlone;
+  const aloneNet = yearGross + bonus - yearInsurance - aloneTotal;
+
+  // 方式二：并入综合所得
+  const mergedTaxable = yearTaxable + bonus;
+  const mergedTotal = taxOf(mergedTaxable, YEAR_TABLE);
+  const mergedNet = yearGross + bonus - yearInsurance - mergedTotal;
+
+  const aloneBetter = aloneTotal <= mergedTotal;
+
+  const wrap = $('bonusCompare');
+  wrap.textContent = '';
+  wrap.appendChild(compareCard('单独计税', bonus, Math.max(bonusTaxAlone, 0), aloneTotal, aloneNet, aloneBetter));
+  wrap.appendChild(compareCard('并入综合所得', bonus, mergedTotal - salaryTax, mergedTotal, mergedNet, !aloneBetter));
+
+  $('bonusCard').style.display = '';
+}
+
+function compareCard(title, bonus, bonusTax, totalTax, net, best) {
+  const d = document.createElement('div');
+  d.className = 'compare-card' + (best ? ' best' : '');
+  const t = document.createElement('div');
+  t.className = 't';
+  t.textContent = title;
+  if (best) {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = '推荐';
+    t.appendChild(tag);
+  }
+  d.appendChild(t);
+  const rows = [
+    ['年终奖税额', fmt(bonusTax) + ' 元'],
+    ['全年总税额', fmt(totalTax) + ' 元'],
+    ['全年到手（含奖金）', fmt(net) + ' 元'],
+  ];
+  for (const [k, v] of rows) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    const kk = document.createElement('span');
+    kk.textContent = k;
+    const vv = document.createElement('b');
+    vv.textContent = v;
+    r.appendChild(kk); r.appendChild(vv);
+    d.appendChild(r);
+  }
+  return d;
+}
+
+$('calcBtn').addEventListener('click', calc);
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+function toast(msg) {
+  const el = $('toast');
+  el.innerHTML = SVG_CHECK; // 静态常量
+  el.appendChild(document.createTextNode(msg));
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+/* ---------- 主题 ---------- */
+const SVG_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+const SVG_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const LS_THEME = 'tax-calc-theme';
+function applyTheme(theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  $('themeBtn').innerHTML = theme === 'dark' ? SVG_SUN : SVG_MOON;
+}
+function initTheme() {
+  const saved = localStorage.getItem(LS_THEME);
+  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(LS_THEME, next); } catch { /* 忽略 */ }
+});
+
+initTheme();
+calc();
+</script>
+</body>
+</html>
