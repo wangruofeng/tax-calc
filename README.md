@@ -26,6 +26,6 @@
 
 已通过 GitHub Pages 部署，可直接访问：
 
-🔗 **https://blog.wangruofeng007.com/tax-calc/**
+🔗 **https://wangruofeng.github.io/tax-calc/**
 
 源码仓库：https://github.com/wangruofeng/tax-calc
